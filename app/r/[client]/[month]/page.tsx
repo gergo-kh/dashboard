@@ -55,15 +55,6 @@ type ActivityEntry = {
   count: number;
 };
 
-type TopProduct = {
-  sku: string;
-  title: string;
-  spend: number;
-  conversionValue: number;
-  roas: number;
-  conversions: number;
-};
-
 type HistoryRow = {
   report_month: string;
   combined: Json;
@@ -100,25 +91,6 @@ function asActivityEntries(value: unknown): ActivityEntry[] {
       };
     })
     .filter((item) => item.count > 0);
-}
-
-function asTopProducts(value: unknown): TopProduct[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((item) => {
-      const row = item && typeof item === "object" && !Array.isArray(item)
-        ? (item as MetricObject)
-        : {};
-      return {
-        sku: asText(row.sku),
-        title: asText(row.title),
-        spend: asNumber(row.spend),
-        conversionValue: asNumber(row.conversion_value),
-        roas: asNumber(row.roas),
-        conversions: asNumber(row.conversions)
-      };
-    })
-    .filter((item) => item.sku && item.title && item.conversionValue > 0);
 }
 
 function getNestedNumber(object: MetricObject, path: string[], fallback = 0) {
@@ -349,10 +321,6 @@ export default async function ClientReportPage({ params, searchParams }: PagePro
   const meta = asObject(report.meta);
   const google = asObject(report.google);
   const accountActivity = asObject(report.account_activity);
-  const analysisContext = asObject(report.analysis_context);
-  const googleTopProductsObject = asObject(analysisContext.google_top_products as Json);
-  const googleTopProducts = asTopProducts(googleTopProductsObject.products);
-  const googleTopProductsNote = asText(googleTopProductsObject.note);
   const metaActivity = asObject(accountActivity.meta as Json);
   const googleActivity = asObject(accountActivity.google as Json);
   const metaPrevious = asObject(meta.previous as Json);
@@ -1004,66 +972,6 @@ export default async function ClientReportPage({ params, searchParams }: PagePro
           </section>
         )}
 
-        {googleTopProducts.length > 0 && (
-          <section className="mt-4 rounded-[22px] border border-blue-100 bg-gradient-to-br from-white to-blue-50/40 p-5 shadow-[0_12px_36px_rgba(15,23,42,0.04)]">
-            <div className="mb-4 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="rounded-xl bg-blue-50 p-2 text-blue-600">
-                  <ShoppingCart className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-black">Legjobban teljesítő Google Ads termékek</h2>
-                  <p className="mt-0.5 text-xs text-slate-500">Top 5 termék konverziós érték alapján.</p>
-                </div>
-              </div>
-              <span className="text-xs font-bold text-slate-400">{formatMonthLabel(report.report_month)}</span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
-                    <th className="px-3 py-3 text-left">Termék</th>
-                    <th className="px-3 py-3 text-left">Cikkszám</th>
-                    <th className="px-3 py-3 text-right">Költés</th>
-                    <th className="px-3 py-3 text-right">Konv. érték</th>
-                    <th className="px-3 py-3 text-right">ROAS</th>
-                    <th className="px-3 py-3 text-right">Konv.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {googleTopProducts.slice(0, 5).map((product, index) => (
-                    <tr key={product.sku} className="border-b border-blue-50 last:border-0">
-                      <td className="px-3 py-3">
-                        <div className="flex items-start gap-2.5">
-                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[11px] font-black text-white">
-                            {index + 1}
-                          </span>
-                          <span className="font-semibold leading-5 text-slate-700">{product.title}</span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 font-mono text-xs text-slate-500">{product.sku}</td>
-                      <td className="px-3 py-3 text-right text-slate-600">{formatHuf(product.spend)}</td>
-                      <td className="px-3 py-3 text-right font-semibold text-slate-700">
-                        {formatHuf(product.conversionValue)}
-                      </td>
-                      <td className="px-3 py-3 text-right font-black text-[#10214b]">
-                        {formatDecimal(product.roas)}×
-                      </td>
-                      <td className="px-3 py-3 text-right text-slate-600">
-                        {formatDecimal(product.conversions, product.conversions % 1 === 0 ? 0 : 1)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {googleTopProductsNote && (
-              <p className="mt-3 text-[11px] leading-5 text-slate-400">{googleTopProductsNote}</p>
-            )}
-          </section>
-        )}
 
         <section
           id="archive"
